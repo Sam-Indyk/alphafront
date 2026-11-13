@@ -1,0 +1,26 @@
+{
+  // Extends the engine's own compiler options instead of copying them. The
+  // engine must compile here exactly as it does upstream: a different `target`
+  // changes the order class fields initialise in, and the nation AI crashes
+  // (it did, at ES2022). Only resolution is overridden, to point the engine's
+  // package names into the submodule. This package imports the engine; it
+  // never copies or edits it.
+  "extends": "../openfront/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "typeRoots": ["../openfront/node_modules/@types"],
+    "types": ["node"],
+    "paths": {
+      "resources/*": ["../openfront/resources/*"],
+      "@openfront/engine/*": ["../openfront/packages/engine/src/*"],
+      "@openfront/engine-api/*": ["../openfront/packages/engine-api/src/*"],
+      "@openfront/engine-lib/*": ["../openfront/packages/engine-lib/src/*"],
+      "@openfront/shared/*": ["../openfront/packages/shared/src/*"],
+      "@openfront/zbin": ["../openfront/packages/zbin/src/index.ts"],
+      "zod": ["../openfront/node_modules/zod"]
+    }
+  },
+  // The engine's sources are listed too: tsx applies these options only to
+  // files the config includes, and compiles everything else with defaults.
+  "include": ["src/**/*", "test/**/*", "../openfront/packages/**/*"]
+}
