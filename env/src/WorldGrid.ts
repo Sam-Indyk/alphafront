@@ -45,6 +45,15 @@ export class WorldGrid {
   readonly water: Int32Array;
   /** Sampled water tiles per cell. */
   readonly waterCount: Uint16Array;
+  /** Sampled tiles with fallout, and sampled tiles on a frontier, per cell. */
+  readonly fallout: Uint16Array;
+  readonly edges: Uint16Array;
+  /**
+   * Sampled border length between two owners, lower smallID first, keyed
+   * `low * 65536 + high`. 0 is unclaimed land.
+   */
+  readonly borders = new Map<number, number>();
+  readonly samplesPerCell = (CELL / STRIDE) ** 2;
   /** Cells where each owner holds land, by smallID. */
   readonly cellsOf = new Map<number, number[]>();
 
@@ -58,6 +67,8 @@ export class WorldGrid {
     this.cells = this.cols * this.rows;
     this.water = new Int32Array(this.cells).fill(-1);
     this.waterCount = new Uint16Array(this.cells);
+    this.fallout = new Uint16Array(this.cells);
+    this.edges = new Uint16Array(this.cells);
     this.holdings = new Array<Holding[]>(this.cells);
 
     const blocked = this.nearStructures(w, h);
@@ -76,6 +87,9 @@ export class WorldGrid {
           }
           if (map.isImpassable(t)) continue;
           const owner = map.ownerID(t);
+          if (map.hasFallout(t)) this.fallout[cell]++;
+          if (x + 1 < w) this.noteBorder(cell, owner, t + 1);
+          if (y + 1 < h) this.noteBorder(cell, owner, t + w);
           let e = list.find((o) => o.owner === owner);
           if (e === undefined) {
             e = { owner, count: 0, any: t, open: -1, openShore: -1, shore: -1 };
@@ -99,6 +113,15 @@ export class WorldGrid {
         else cells.push(cell);
       }
     }
+  }
+
+  private noteBorder(cell: number, owner: number, next: TileRef): void {
+    const map = this.game.map();
+    const other = map.ownerID(next);
+    if (other === owner || !map.isLand(next) || map.isImpassable(next)) return;
+    const key = Math.min(owner, other) * 65536 + Math.max(owner, other);
+    this.borders.set(key, (this.borders.get(key) ?? 0) + 1);
+    this.edges[cell]++;
   }
 
   /** Marks sampled tiles too close to any structure, of any owner, to build. */
