@@ -119,7 +119,7 @@ export class SeatActions {
 
   /** `me` is null until the engine has created the player. */
   constructor(
-    private readonly grid: WorldGrid,
+    readonly grid: WorldGrid,
     private readonly me: Player | null,
   ) {
     this.game = grid.game;
