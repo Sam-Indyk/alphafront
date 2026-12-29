@@ -247,7 +247,22 @@ Durations are rough guesses for one person.
 - **Not done:** nobody has yet opened an exported record in OpenFront's replay
   viewer. The record parses with the viewer's schema and replays to identical
   hashes, but it has not been looked at.
-- **M1 has started.** The action codec and its masks are done
-  (`env/src/actions.ts`): 32 action types, tested in live games. Cells are
-  16 tiles, so the World map is 8,385 of them.
-- **Next:** the observation encoder, then baselines and the evaluation suite.
+- **M1 is built, and half its gate is met.** `env/src/` has the action codec
+  and masks for 32 action types (`actions.ts`), the shared observation
+  (`observe.ts`), baselines (`policies.ts`) and the paired evaluation
+  (`evaluate.ts`).
+  - *Mask test:* passes. Across two live games, under 1% of about 3,300 legal
+    choices had no effect, all on tiles or targets that changed in the same
+    moment. [measured]
+  - *Tuned script beats Nation Impossible in a 5-seat lobby:* **not met.** On
+    compact maps against four Impossible nations it won 3 of 200 games, where
+    an equal player would win 40. It does beat the simple script from the same
+    seat on the same seeds: score 0.170 against 0.086, a difference of
+    0.084 +- 0.040. [measured]
+  - The nation AI is therefore the stronger yardstick, and beating it is a
+    target for the trained agent rather than for a script.
+- **Cost of the new parts** on the World map with 25 seats, per game-second:
+  engine 52 ms, map grid 14 ms, observation 3 ms, masks 0.9 ms a seat, on one
+  cloud core. [measured]
+- **Next:** M3's actor and learner split. Human data (M2) comes after it, so
+  that the training loop is ready when the workstation is.
