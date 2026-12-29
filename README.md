@@ -73,6 +73,25 @@ games and checks that what a mask allows takes effect, and that the players it
 refuses are refused by the engine. Set `AF_VERBOSE=1` to see how often each
 action was tried.
 
+## What the agent sees
+
+`env/src/observe.ts` encodes a game once for all its seats: a row per player, a
+list of relations between players (alliances, requests, attacks, embargoes,
+borders), a grid of map cells and a few global numbers. `observeSeat` adds one
+seat's prices and cooldowns. The feature names are exported next to the code.
+
+## Measuring a player
+
+```
+af env/src/evaluate.ts --agent tuned --versus expander --suite ranked5 --games 200
+```
+
+`--agent` plays seat 0, `--field` fills the other seats, and `--versus` replays
+the same seeds with a second player in seat 0. Players are listed in
+`env/src/policies.ts` and lobbies in `SUITES`. `nations5` is one seat against
+four of the engine's Impossible nations. The `quick` suites use compact maps
+and are for searches, not for reporting.
+
 ## Two traps already hit
 
 - **The engine must compile here as it does upstream.** `env/tsconfig.json`
