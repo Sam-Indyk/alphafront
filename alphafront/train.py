@@ -116,7 +116,7 @@ class Trainer:
         self.league.record(roll.endings)
         if self.iteration % self.cfg.snapshot_every == 0:
             self.league.add(self.iteration)
-        rivals = [e for e in roll.endings if e["rival"] is not None]
+        rivals = [e for e in roll.endings if e["rivals"]]
         types = self.pool.spec["types"]
         mix = Counter(types[i] for i in roll.choice[:, TYPE])
         return {"iteration": self.iteration, "decisions": self.decisions,

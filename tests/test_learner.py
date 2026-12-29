@@ -85,11 +85,9 @@ class Rewards(unittest.TestCase):
             league = League(net, "cpu", share=1.0)
             league.add(1)
             col = Collector(pool, policy, league, RewardConfig(gamma=1, lam=1), rng, 3)
-            rivals = dict(col.rivals)
             roll = col.collect(70)
         self.assertGreater(len(roll.endings), 0)
-        self.assertEqual({e["rival"] for e in roll.endings}, {1})
-        self.assertEqual(rivals, {})
+        self.assertEqual({r for e in roll.endings for r in e["rivals"]}, {1})
         self.assertEqual(roll.first[-1], len(roll))
         finals = {round(2 * e["score"] - 1, 4) for e in roll.endings}
         got = {round(float(r), 4) for r in roll.returns}

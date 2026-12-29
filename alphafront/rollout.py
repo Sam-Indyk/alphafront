@@ -33,7 +33,7 @@ class Rollout:
     value: np.ndarray
     advantage: np.ndarray
     returns: np.ndarray
-    # Finished games of the learner's seats, with the opponent's id or None.
+    # Finished games of the learner's seats, with the snapshots they faced.
     endings: list[dict] = field(default_factory=list)
 
     def __len__(self) -> int:
@@ -43,25 +43,25 @@ class Rollout:
 class Collector:
     """Steps a pool. Games carry over from one `collect` to the next.
 
-    In some games a past snapshot plays some seats; those are not trained on.
+    In some games past snapshots play some seats; those are not trained on.
     """
 
     def __init__(self, pool: ActorPool, policy: Policy, league, reward: RewardConfig,
                  rng: np.random.Generator, seats: int, amp: bool = False):
         self.pool, self.policy, self.league = pool, policy, league
         self.reward, self.rng, self.seats, self.amp = reward, rng, seats, amp
-        self.rivals: dict[tuple, tuple[int | None, set[int]]] = {}
+        self.rivals: dict[tuple, dict[int, int]] = {}
         self.tables, _ = pool.observe()
 
-    def _rival(self, table: Table) -> tuple[int | None, set[int]]:
-        """The snapshot in this game, if any, and the seats it plays."""
+    def _rivals(self, table: Table) -> dict[int, int]:
+        """The seats of this game that snapshots play, and which plays each."""
         if table.key not in self.rivals:
-            member = self.league.draw(self.rng) if self.seats > 1 else None
-            taken: set[int] = set()
-            if member is not None:
+            taken: dict[int, int] = {}
+            if self.seats > 1 and self.league.joins(self.rng):
                 k = int(self.rng.integers(1, self.seats))
-                taken = set(self.rng.permutation(self.seats)[:k].tolist())
-            self.rivals[table.key] = (member, taken)
+                taken = {int(seat): self.league.draw(self.rng)
+                         for seat in self.rng.permutation(self.seats)[:k]}
+            self.rivals[table.key] = taken
         return self.rivals[table.key]
 
     def _choose(self, keep: bool):
@@ -70,11 +70,12 @@ class Collector:
         choices = np.zeros((offsets[-1], 7), np.int64)
         groups: dict[int | None, list] = defaultdict(list)
         for t, at in zip(self.tables, offsets):
-            member, taken = self._rival(t)
-            for who, theirs in ((None, False), (member, True)):
-                rows = [i for i, s in enumerate(t.seats) if (s in taken) == theirs]
-                if rows:
-                    groups[who].append((t, at, rows))
+            taken = self._rivals(t)
+            rows: dict[int | None, list[int]] = defaultdict(list)
+            for i, seat in enumerate(t.seats):
+                rows[taken.get(seat)].append(i)
+            for who, theirs in rows.items():
+                groups[who].append((t, at, theirs))
         mine = None
         for who, parts in groups.items():
             if who is not None and not keep:
@@ -106,13 +107,13 @@ class Collector:
             self.pool.act(choices)
             self.tables, ended = self.pool.observe()
             for e in ended:
-                member, taken = self.rivals[e["key"]]
+                taken = self.rivals[e["key"]]
                 if e["seat"] not in taken:
                     final[(e["key"], e["seat"])] = e
-                    endings.append({**e, "rival": member})
+                    endings.append({**e, "rivals": sorted(set(taken.values()))})
         live = {t.key for t in self.tables}
         self.rivals = {k: r for k, r in self.rivals.items() if k in live}
-        self.league.release({member for member, _ in self.rivals.values()})
+        self.league.release({m for r in self.rivals.values() for m in r.values()})
 
         if not choice:
             raise RuntimeError("no learner seat was alive in this rollout")

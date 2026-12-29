@@ -26,10 +26,12 @@ class League:
             drop = ids[1 + int(np.argmin(gaps))] if gaps else ids[0]
             self.members.pop(drop)
 
-    def draw(self, rng: np.random.Generator) -> int | None:
-        """A snapshot for a new game, mostly ones that are an even match."""
-        if not self.members or rng.random() >= self.share:
-            return None
+    def joins(self, rng: np.random.Generator) -> bool:
+        """Whether snapshots play in a new game."""
+        return bool(self.members) and rng.random() < self.share
+
+    def draw(self, rng: np.random.Generator) -> int:
+        """A snapshot for one seat, mostly ones that are an even match."""
         ids = sorted(self.members)
         p = np.array([self.members[i]["score"] for i in ids])
         weight = p * (1 - p) + 0.05
@@ -44,18 +46,19 @@ class League:
             self._ready[member] = Policy(net, self.device)
         return self._ready[member]
 
-    def release(self, playing: set[int | None]) -> None:
+    def release(self, playing: set[int]) -> None:
         """Frees networks that were dropped and are in no running game."""
         for i in set(self._ready) - set(self.members) - playing:
             del self._ready[i]
 
     def record(self, endings: list[dict]) -> None:
-        """Moves each snapshot's average of the learner's placement against it."""
+        """Moves each snapshot's average of how the learner placed in its games."""
         for e in endings:
-            m = self.members.get(e["rival"])
-            if m is not None:
-                m["games"] += 1
-                m["score"] += (e["score"] - m["score"]) / min(m["games"] + 1, 50)
+            for i in e["rivals"]:
+                m = self.members.get(i)
+                if m is not None:
+                    m["games"] += 1
+                    m["score"] += (e["score"] - m["score"]) / min(m["games"] + 1, 50)
 
     def state_dict(self) -> dict:
         return self.members
