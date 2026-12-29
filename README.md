@@ -10,27 +10,24 @@ milestones. This file is how to run what exists.
 |---|---|
 | `openfront/` | OpenFront, as a git submodule pinned to one commit. Never edited. |
 | `env/` | The environment: a headless game with caller-controlled seats, in TypeScript. |
-| `af.cmd` | Runs a TypeScript file from this repo against the pinned engine. |
+| `af.cmd`, `af` | Run a TypeScript file from this repo against the pinned engine (Windows; Linux and macOS). |
+| `scripts/setup_env.py` | Sets up a new machine and checks that it works. |
 | `.tools/` | Project-local Node and npm. Not in git; see Setup. |
 
 ## Setup
 
-OpenFront needs Node 24 (24.15 or newer) and npm 12. Either install them
-system-wide, or keep them inside the repo, which is what this machine does:
+One command installs everything and then checks it. It needs git and Python 3.9
+or newer, and works on Windows, Linux and macOS:
 
-```powershell
-# from the repo root, with any Node 24 zip unpacked to .tools\node
-.tools\node\npm.cmd install --prefix .tools\npm12 --ignore-scripts npm@12.1.0
+```
+python scripts/setup_env.py           # install, then check
+python scripts/setup_env.py --check   # only check an existing install
 ```
 
-Then fetch the engine and its dependencies:
-
-```powershell
-git submodule update --init --depth 1
-cd openfront
-..\.tools\node\node.exe ..\.tools\npm12\node_modules\npm\bin\npm-cli.js ci --ignore-scripts
-cd ..
-```
+It puts Node 24 in `.tools/` if the machine has no suitable one, adds npm 12,
+fetches the `openfront/` submodule, installs OpenFront's locked dependencies,
+then runs the type-check and the environment tests. Nothing is installed
+outside the repo.
 
 OpenFront's own instructions say never to use `npm install` there: `npm ci
 --ignore-scripts` installs exactly the locked versions and runs no package
@@ -48,11 +45,11 @@ scripts.
 `--ticks 0` plays to the end of the game. `--record out\game.json` writes the
 game in the format OpenFront's replay viewer loads.
 
-Type-check with the engine's compiler:
+On Linux and macOS the same commands start with `./af` and use forward slashes,
+for example `./af --test env/test/env.test.ts`.
 
-```powershell
-cd env; ..\openfront\node_modules\.bin\tsc --noEmit -p tsconfig.json
-```
+`python scripts/setup_env.py --check` type-checks with the engine's compiler and
+runs the tests.
 
 ## What the environment guarantees
 
