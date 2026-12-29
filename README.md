@@ -64,6 +64,15 @@ assumes them.
 5. The wrapper produces the same hash as OpenFront's own perf harness for the
    same seed. The reference hash is in the test, with the command that made it.
 
+## What the agent can do
+
+`env/src/actions.ts` lists every intent a human client can send as a typed
+choice, with legality masks, and turns a choice into an intent. Map targets are
+16-tile cells (`env/src/WorldGrid.ts`). `env/test/actions.test.ts` plays live
+games and checks that what a mask allows takes effect, and that the players it
+refuses are refused by the engine. Set `AF_VERBOSE=1` to see how often each
+action was tried.
+
 ## Two traps already hit
 
 - **The engine must compile here as it does upstream.** `env/tsconfig.json`

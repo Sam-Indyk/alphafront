@@ -163,7 +163,7 @@ def check() -> None:
     print("ok")
     step("Environment tests")
     run([node, modules / "tsx" / "dist" / "cli.mjs", "--tsconfig", ROOT / "env" / "tsconfig.json",
-         "--test", ROOT / "env" / "test" / "env.test.ts"])
+         "--test", *sorted((ROOT / "env" / "test").glob("*.test.ts"))])
     step("AlphaFront is ready on this machine.")
 
 

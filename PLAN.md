@@ -247,4 +247,7 @@ Durations are rough guesses for one person.
 - **Not done:** nobody has yet opened an exported record in OpenFront's replay
   viewer. The record parses with the viewer's schema and replays to identical
   hashes, but it has not been looked at.
-- **Next:** M1, starting with the observation encoder and the action codec.
+- **M1 has started.** The action codec and its masks are done
+  (`env/src/actions.ts`): 32 action types, tested in live games. Cells are
+  16 tiles, so the World map is 8,385 of them.
+- **Next:** the observation encoder, then baselines and the evaluation suite.
