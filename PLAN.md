@@ -264,5 +264,26 @@ Durations are rough guesses for one person.
 - **Cost of the new parts** on the World map with 25 seats, per game-second:
   engine 52 ms, map grid 14 ms, observation 3 ms, masks 0.9 ms a seat, on one
   cloud core. [measured]
-- **Next:** M3's actor and learner split. Human data (M2) comes after it, so
-  that the training loop is ready when the workstation is.
+- **The training loop runs end to end** (`alphafront/`, `env/src/actor.ts`):
+  game processes feed one learner, PPO with per-head and per-action floors, past
+  versions as opponents, saves that survive a crash. A proof run
+  (`configs/proof.json`, compact World, 5 seats, 2-minute games, 90 iterations,
+  154,000 decisions, a 358,000-weight network) took about 25 minutes on four
+  cloud cores and was killed twice on the way. [measured]
+
+  | 200 games each, 20% is even | Wins | 95% interval |
+  |---|---|---|
+  | Untrained, against four random players | 23% | 18-29% |
+  | Trained, against four random players | 85% | 79-89% |
+  | Trained, against four of the simple script (`expander`) | 11.5% | 8-17% |
+
+  So it learns, and it is still weaker than a simple script. It has not been
+  run on a GPU or on more than one map.
+- **Not built yet from the design above:** cloned humans and nations among the
+  opponents, the extra value targets (land, placement, survival time), choosing
+  a spawn, and the shift from placement to win-only reward on a schedule
+  (`reward.win_weight` is a constant).
+- **Ready to launch:** `configs/ranked.json` (M3's shape), a benchmark that
+  sizes it for the machine, and a supervisor that restarts it after a crash. The
+  ranked setup has only run for a few iterations on a CPU.
+- **Next:** size and start it on the workstation; human data (M2).

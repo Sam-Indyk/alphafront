@@ -1,0 +1,9 @@
+{
+  "lobby": {"map": "world", "compact": true, "minutes": 2, "tribes": 20, "seats": 5, "learners": 5},
+  "net": {"dim": 64, "channels": 32, "depth": 2, "blocks": 1},
+  "ppo": {"lr": 5e-4, "minibatch": 128, "epochs": 2},
+  "reward": {"gamma": 0.997, "land_shaping": 2.0},
+  "iterations": 90,
+  "actors": 3,
+  "games": 4
+}

@@ -3,15 +3,16 @@
     python scripts/setup_env.py            # install, then check
     python scripts/setup_env.py --check    # only check an existing install
 
-Works on Windows, Linux and macOS with any Python 3.9 or newer, and uses only
-the standard library. Everything it installs stays inside the repo (.tools/ and
+Works on Windows, Linux and macOS with Python 3.12, and uses only the standard
+library. Everything it installs stays inside the repo (.tools/, .venv/ and
 openfront/node_modules/). Running it again is safe: finished steps are skipped.
 
  1. Node, at the pinned version, unless a new enough Node 24 is on PATH.
  2. npm 12, which OpenFront's lockfile and .npmrc require.
  3. The openfront/ submodule at its pinned commit.
  4. OpenFront's locked dependencies, with package scripts disabled.
- 5. Check: type-check, then the environment tests.
+ 5. .venv/ with PyTorch and numpy, for the learner.
+ 6. Check: type-check, environment tests, GPU, learner tests.
 """
 from __future__ import annotations
 
@@ -34,7 +35,26 @@ TOOLS = ROOT / ".tools"
 NODE_DIR = TOOLS / "node"
 NPM_CLI = TOOLS / "npm12" / "node_modules" / "npm" / "bin" / "npm-cli.js"
 ENGINE = ROOT / "openfront"
+VENV = ROOT / ".venv"
 WINDOWS = os.name == "nt"
+PY = VENV / ("Scripts/python.exe" if WINDOWS else "bin/python")
+
+# The versions polytopia-zero uses. Blackwell GPUs need cu128 or newer.
+TORCH, NUMPY = "torch==2.11.0", "numpy==2.4.*"
+TORCH_INDEX = {
+    "cu128": "https://download.pytorch.org/whl/cu128",
+    "cpu": "https://download.pytorch.org/whl/cpu",
+    "pypi": None,       # for networks that can reach PyPI but not pytorch.org
+}
+GPU_PROBE = """
+import sys, torch
+print("torch", torch.__version__, "| gpus", torch.cuda.device_count())
+for i in range(torch.cuda.device_count()):
+    x = torch.ones(256, 256, device=f"cuda:{i}")
+    assert float((x @ x).sum()) == 256 ** 3
+    print(" ", torch.cuda.get_device_name(i), "computes")
+sys.exit(1 if "--need-gpu" in sys.argv and not torch.cuda.is_available() else 0)
+"""
 
 NODE_VERSION = "24.24.0"
 NODE_MIN = (24, 15)          # openfront/package.json: ">=24.15.0 <25"
@@ -122,6 +142,28 @@ def node_env(node: Path) -> dict:
     return env
 
 
+def has_nvidia() -> bool:
+    try:
+        return subprocess.run(["nvidia-smi", "-L"], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def install_python(torch_build: str) -> None:
+    step("Python environment")
+    if not PY.exists():
+        if sys.version_info[:2] != (3, 12):
+            sys.exit(f"This is Python {sys.version.split()[0]}; the learner uses 3.12. "
+                     "Run this script with python3.12 (Linux) or py -3.12 (Windows).")
+        run([sys.executable, "-m", "venv", VENV])
+    if torch_build == "auto":
+        torch_build = "cu128" if has_nvidia() else "cpu"
+    index = TORCH_INDEX[torch_build]
+    run([PY, "-m", "pip", "install", "-q", TORCH, *(["--index-url", index] if index else [])])
+    run([PY, "-m", "pip", "install", "-q", NUMPY])
+    print(f"using {PY} ({TORCH}, {torch_build})")
+
+
 def install() -> Path:
     step("Node")
     node = find_node() or install_node()
@@ -155,7 +197,7 @@ def install() -> Path:
 def check() -> None:
     node = find_node()
     modules = ENGINE / "node_modules"
-    if node is None or not modules.exists():
+    if node is None or not modules.exists() or not PY.exists():
         sys.exit("Not installed yet. Run: python scripts/setup_env.py")
     step("Type-check")
     run([node, modules / "typescript" / "bin" / "tsc", "--noEmit", "-p", "tsconfig.json"],
@@ -164,14 +206,22 @@ def check() -> None:
     step("Environment tests")
     run([node, modules / "tsx" / "dist" / "cli.mjs", "--tsconfig", ROOT / "env" / "tsconfig.json",
          "--test", *sorted((ROOT / "env" / "test").glob("*.test.ts"))])
+    step("PyTorch")
+    run([PY, "-c", GPU_PROBE, *(["--need-gpu"] if has_nvidia() else [])])
+    step("Learner tests")
+    run([PY, "-m", "unittest", "discover", "tests"])
     step("AlphaFront is ready on this machine.")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="only check an existing install")
-    if not ap.parse_args().check:
+    ap.add_argument("--torch", default="auto", choices=("auto", *TORCH_INDEX),
+                    help="torch build; auto picks cu128 when an NVIDIA GPU is present")
+    args = ap.parse_args()
+    if not args.check:
         install()
+        install_python(args.torch)
     check()
 
 
