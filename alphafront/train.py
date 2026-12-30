@@ -81,7 +81,9 @@ class Trainer:
         self.starts = blob["starts"] + 1 if blob else 0
         torch.manual_seed(cfg.seed + self.starts)
         self.rng = np.random.default_rng([cfg.seed, self.starts])
-        first_seed = 1 + (cfg.seed * 1000 + self.starts) % 800_000 * 1000
+        # Blocks of 100,000 below 80 million; evaluation starts at 90 million,
+        # and a game's id has room for eight digits.
+        first_seed = 1 + (cfg.seed * 50 + self.starts) % 800 * 100_000
         self.pool = ActorPool(cfg.lobby, cfg.actors, cfg.games, first_seed)
         try:
             if blob and blob["spec"] != self.pool.spec:

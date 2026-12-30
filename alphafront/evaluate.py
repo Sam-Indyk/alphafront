@@ -63,7 +63,7 @@ def main() -> None:
     p.add_argument("--field", default="random")
     p.add_argument("--games", type=int, default=200)
     p.add_argument("--actors", type=int, default=3)
-    p.add_argument("--first-seed", type=int, default=900_000_000,
+    p.add_argument("--first-seed", type=int, default=90_000_000,
                    help="training seeds stay below the default")
     p.add_argument("--map")
     p.add_argument("--greedy", action="store_true", help="always take the likeliest action")
