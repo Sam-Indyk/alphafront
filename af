@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs a TypeScript file from this repo against the pinned OpenFront engine.
+# The Linux and macOS twin of af.cmd.
+#   ./af env/src/bench.ts --shape ranked --map africa --seats 5
+#   ./af --test env/test/env.test.ts
+# Uses the project-local Node in .tools if present, otherwise the one on PATH.
+ROOT=$(cd "$(dirname "$0")" && pwd)
+NODE="$ROOT/.tools/node/bin/node"
+[ -x "$NODE" ] || NODE=node
+exec "$NODE" "$ROOT/openfront/node_modules/tsx/dist/cli.mjs" --tsconfig "$ROOT/env/tsconfig.json" "$@"
