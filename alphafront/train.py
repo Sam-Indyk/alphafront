@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from collections import Counter
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
@@ -140,6 +141,22 @@ class Trainer:
         self.pool.close()
 
 
+def hold(out: Path):
+    """Keeps a second trainer out of this directory, until this process ends."""
+    f = open(out / "lock", "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise SystemExit(f"another trainer is already using {out}")
+    return f
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--config")
@@ -149,6 +166,7 @@ def main() -> None:
     a = p.parse_args()
     cfg, out = read_config(a.config, a.set), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    lock = hold(out)
     run = Trainer(cfg, out, a.device)
     print(f"{'resuming at' if run.iteration else 'starting at'} iteration {run.iteration} "
           f"of {cfg.iterations} on {a.device}", flush=True)
@@ -168,6 +186,7 @@ def main() -> None:
         print(f"stopped and saved at iteration {run.iteration}")
     finally:
         run.close()
+        lock.close()
 
 
 if __name__ == "__main__":

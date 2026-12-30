@@ -66,6 +66,7 @@ def compact(step: Step) -> Step:
              for k, a in step.world.items()}
     seats = {k: a.astype(np.float16) if a.dtype == np.float32 else a.copy()
              for k, a in step.seats.items()}
+    world["owners"] = world["owners"].astype(np.int16)      # rows, not tiles
     return Step(step.cols, step.rows, world, seats)
 
 

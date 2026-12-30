@@ -283,5 +283,7 @@ Durations are rough guesses for one person.
   opponents, the extra value targets (land, placement, survival time), choosing
   a spawn, and the shift from placement to win-only reward on a schedule
   (`reward.win_weight` is a constant).
-- **Next:** launch configs and a hardware benchmark for the workstation, then
-  human data (M2).
+- **Ready to launch:** `configs/ranked.json` (M3's shape), a benchmark that
+  sizes it for the machine, and a supervisor that restarts it after a crash. The
+  ranked setup has only run for a few iterations on a CPU.
+- **Next:** size and start it on the workstation; human data (M2).

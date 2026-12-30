@@ -114,6 +114,23 @@ observation to one Python process, which answers for all seats in one batch. All
 seats learn, except those a past snapshot plays. `mix` in the log is how often
 each action was chosen: watch it for actions that vanish.
 
+### A long run on a new machine
+
+```
+.venv/bin/python -m alphafront.benchmark --config configs/ranked.json --write configs/ranked-here.json
+.venv/bin/python -m alphafront.launch --config configs/ranked-here.json --out runs/ranked
+```
+
+`configs/ranked.json` is the ranked free-for-all on one map, M3's shape. The
+benchmark plays real games to find how many this machine should run at once and
+the biggest network that learns as fast as they are played, then writes the
+sizes it picked. `launch` runs the training and starts it again from the last
+save when it crashes or hangs. To survive a restart of the machine too, start
+the same `launch` command at login or boot. Two trainers cannot share a run's
+directory.
+
+A process playing two full-size games needs about 0.5 GB of memory. [measured]
+
 What the learner does not do yet: choose where to spawn (seats spawn at random,
 as in the evaluation), offer more than 32 of a seat's units for one action, or
 move warships that sit in a different sea from its first one.
